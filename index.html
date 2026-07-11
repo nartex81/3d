@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glas-in-lood bodem — STL bodem toevoegen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root{
+    --lead:#26262b;          /* came / lood-lijn, tekst */
+    --lead-soft:#54545c;
+    --paper:#e9ebec;         /* frosted-glass achtergrond */
+    --panel:#fbfbfa;         /* paneel */
+    --panel-edge:#dcded9;
+    --glass-blue:#2f6e8f;    /* primair accent — glas-blauw */
+    --glass-blue-dk:#255a76;
+    --amber:#e0a32e;         /* transparant-bodem accent (warm licht) */
+    --emerald:#3e8e7e;
+    --ruby:#b23a48;
+    --focus:#3b8fb8;
+    --radius:14px;
+    --shadow:0 1px 0 rgba(255,255,255,.6) inset, 0 10px 30px -18px rgba(20,20,25,.5);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    color:var(--lead);
+    background:
+      radial-gradient(1200px 500px at 15% -10%, #fdfdfc 0%, rgba(253,253,252,0) 60%),
+      radial-gradient(900px 600px at 110% 0%, #eef1ee 0%, rgba(238,241,238,0) 55%),
+      var(--paper);
+    min-height:100vh;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 20px 60px}
+
+  /* ---------- header ---------- */
+  header.top{display:flex;align-items:center;gap:16px;padding:6px 2px 20px}
+  .mark{flex:0 0 auto;width:54px;height:62px;filter:drop-shadow(0 6px 10px rgba(20,20,25,.18))}
+  .title h1{
+    font-family:'Spectral',Georgia,serif;font-weight:600;
+    font-size:clamp(22px,3.4vw,30px);line-height:1.05;margin:0;letter-spacing:.2px;
+  }
+  .title p{margin:4px 0 0;color:var(--lead-soft);font-size:14px;max-width:60ch}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
+  @media (max-width:880px){ .grid{grid-template-columns:1fr} }
+
+  .card{
+    background:var(--panel);border:1px solid var(--panel-edge);border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .card .pad{padding:18px}
+
+  /* ---------- drop zone ---------- */
+  .drop{
+    border:1.5px dashed #b9bdb6;border-radius:12px;background:#f6f7f4;
+    padding:26px 18px;text-align:center;cursor:pointer;transition:.15s border-color,.15s background;
+  }
+  .drop:hover,.drop.hover{border-color:var(--glass-blue);background:#f0f5f7}
+  .drop .di{width:40px;height:40px;margin:0 auto 8px;display:block;color:var(--glass-blue)}
+  .drop strong{display:block;font-size:15px}
+  .drop small{color:var(--lead-soft)}
+  .drop .fname{margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--lead);word-break:break-all}
+  input[type=file]{display:none}
+
+  .section-label{
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--lead-soft);
+    margin:20px 0 9px;font-weight:600;
+  }
+  .section-label:first-child{margin-top:4px}
+
+  /* ---------- segmented ---------- */
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .seg button{
+    font-family:inherit;font-size:12.5px;color:var(--lead);
+    background:#f3f4f1;border:1px solid var(--panel-edge);border-radius:9px;
+    padding:9px 6px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;
+    transition:.12s all;
+  }
+  .seg button svg{width:22px;height:22px;color:var(--lead-soft)}
+  .seg button:hover{border-color:#b9bdb6}
+  .seg button[aria-pressed=true]{
+    background:#fff;border-color:var(--glass-blue);color:var(--glass-blue-dk);
+    box-shadow:0 0 0 1px var(--glass-blue) inset;
+  }
+  .seg button[aria-pressed=true] svg{color:var(--glass-blue)}
+
+  /* ---------- fields ---------- */
+  .field{margin-top:14px}
+  .field .row{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+  .field label{font-size:13.5px;font-weight:500}
+  .field .val{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--glass-blue-dk)}
+  input[type=range]{width:100%;accent-color:var(--glass-blue);height:22px}
+  .hint{font-size:12px;color:var(--lead-soft);margin-top:5px}
+
+  .check{display:flex;align-items:center;gap:9px;margin-top:14px;cursor:pointer;font-size:13.5px}
+  .check input{width:17px;height:17px;accent-color:var(--glass-blue)}
+
+  /* ---------- buttons ---------- */
+  .btns{display:flex;flex-direction:column;gap:9px;margin-top:6px}
+  .btn{
+    font-family:inherit;font-size:14.5px;font-weight:600;border-radius:11px;padding:12px 14px;
+    cursor:pointer;border:1px solid transparent;transition:.12s all;text-align:center;
+  }
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.primary{background:var(--glass-blue);color:#fff;box-shadow:0 8px 18px -10px var(--glass-blue)}
+  .btn.primary:not(:disabled):hover{background:var(--glass-blue-dk)}
+  .btn.ghost{background:#f3f4f1;color:var(--lead);border-color:var(--panel-edge)}
+  .btn.ghost:not(:disabled):hover{border-color:#b9bdb6;background:#fff}
+
+  /* ---------- preview (het raam) ---------- */
+  .viewer{position:relative;border-radius:var(--radius);overflow:hidden;min-height:440px;
+    background:var(--panel);border:1px solid var(--panel-edge);box-shadow:var(--shadow)}
+  .frame{position:absolute;inset:14px;border-radius:8px;pointer-events:none;
+    border:2px solid rgba(38,38,43,.85);box-shadow:0 0 0 1px rgba(255,255,255,.4) inset;z-index:2}
+  .joint{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--lead);
+    box-shadow:0 1px 2px rgba(0,0,0,.4);z-index:3}
+  .joint.tl{top:9px;left:9px}.joint.tr{top:9px;right:9px}
+  .joint.bl{bottom:9px;left:9px}.joint.br{bottom:9px;right:9px}
+  #cv{display:block;width:100%;height:100%;min-height:440px;touch-action:none;cursor:grab}
+  #cv:active{cursor:grabbing}
+  .viewer .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;color:var(--lead-soft);gap:10px;padding:24px;text-align:center;z-index:1}
+  .viewer .empty svg{width:60px;height:70px;opacity:.85}
+
+  .readout{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;padding:0 2px}
+  .readout .r{font-size:12.5px;color:var(--lead-soft)}
+  .readout .r b{font-family:'IBM Plex Mono',monospace;font-weight:500;color:var(--lead);font-size:13px}
+  .readout .r .glass{color:var(--amber)}
+
+  .note{margin-top:6px;font-size:12.5px;color:var(--ruby);display:none}
+  .note.show{display:block}
+
+  /* ---------- tips ---------- */
+  details.tips{margin-top:20px}
+  details.tips summary{
+    cursor:pointer;list-style:none;font-family:'Spectral',serif;font-size:17px;font-weight:600;
+    display:flex;align-items:center;gap:10px;padding:2px 0;
+  }
+  details.tips summary::-webkit-details-marker{display:none}
+  details.tips summary .chev{transition:.2s transform;color:var(--lead-soft)}
+  details.tips[open] summary .chev{transform:rotate(90deg)}
+  .tips-body{padding:8px 2px 2px;font-size:13.5px;color:#3a3a40}
+  .tips-body h4{margin:16px 0 4px;font-size:13px;letter-spacing:.02em;color:var(--lead)}
+  .tips-body ol{margin:6px 0;padding-left:20px}
+  .tips-body li{margin:5px 0}
+  .tips-body code{font-family:'IBM Plex Mono',monospace;font-size:12px;background:#eef0ec;
+    padding:1px 5px;border-radius:5px}
+  .swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:2px;vertical-align:middle}
+
+  footer{margin-top:26px;text-align:center;font-size:12px;color:var(--lead-soft)}
+  a{color:var(--glass-blue-dk)}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <!-- signatuur: glas-in-lood raam -->
+    <svg class="mark" viewBox="0 0 54 62" aria-hidden="true">
+      <defs><clipPath id="win"><path d="M27 2C13 2 4 11 4 24v34h46V24C50 11 41 2 27 2Z"/></clipPath></defs>
+      <g clip-path="url(#win)">
+        <rect x="0" y="0" width="27" height="30" fill="#2f6e8f"/>
+        <rect x="27" y="0" width="27" height="30" fill="#e0a32e"/>
+        <rect x="0" y="30" width="27" height="32" fill="#b23a48"/>
+        <rect x="27" y="30" width="27" height="32" fill="#3e8e7e"/>
+        <path d="M27 2C13 2 4 11 4 24v34h46V24C50 11 41 2 27 2Z" fill="#fff" opacity=".14"/>
+      </g>
+      <g fill="none" stroke="#26262b" stroke-width="3.4">
+        <path d="M27 2C13 2 4 11 4 24v34h46V24C50 11 41 2 27 2Z"/>
+        <path d="M27 3v56M4.5 30h45"/>
+      </g>
+    </svg>
+    <div class="title">
+      <h1>Glas-in-lood bodem</h1>
+      <p>Upload een STL, voeg een transparante bodem toe en download het samengevoegde bestand — klaar voor de Bambu&nbsp;P1S.</p>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- ============ CONTROLS ============ -->
+    <section class="card" aria-label="Instellingen">
+      <div class="pad">
+
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Kies of sleep een STL-bestand">
+          <svg class="di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4 7 9M12 4l5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          <strong>Sleep je STL hierheen</strong>
+          <small>of klik om te kiezen · .stl (binair of ASCII)</small>
+          <div class="fname" id="fname" hidden></div>
+        </div>
+        <input type="file" id="file" accept=".stl,model/stl,application/sla">
+
+        <div id="controls" hidden>
+
+          <div class="section-label">Vorm van de bodem</div>
+          <div class="seg" id="shape" role="group" aria-label="Vorm van de bodem">
+            <button data-shape="rect" aria-pressed="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>
+              Rechthoek
+            </button>
+            <button data-shape="hull" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="12" cy="12" rx="8.5" ry="6.5"/></svg>
+              Ovaal
+            </button>
+            <button data-shape="silhouette" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 14c0-3 2-5 4-5 1-3 5-4 7-1 3 0 4 3 2 5 1 2-1 4-3 3-1 2-5 2-6 0-3 1-5-1-4-2Z"/></svg>
+              Volg vorm
+            </button>
+          </div>
+          <div class="hint" id="shapeHint">Een rechthoekige ruit — vult ook de open vlakken tussen de loodlijnen. Ideaal voor een raam.</div>
+
+          <div class="field">
+            <div class="row"><label for="thick">Dikte van de bodem</label><span class="val" id="thickVal">0,40 mm</span></div>
+            <input type="range" id="thick" min="0.1" max="2" step="0.02" value="0.4">
+            <div class="hint">0,40 mm ≈ 2 lagen bij een laaghoogte van 0,20 mm.</div>
+          </div>
+
+          <div class="field">
+            <div class="row"><label for="margin">Rand rondom</label><span class="val" id="marginVal">0,0 mm</span></div>
+            <input type="range" id="margin" min="0" max="10" step="0.5" value="0">
+            <div class="hint">Extra transparante rand buiten de tekening (een klein kadertje).</div>
+          </div>
+
+          <label class="check"><input type="checkbox" id="center" checked> Centreer op het bed &amp; leg plat neer</label>
+
+          <div class="section-label" style="margin-top:22px">Downloaden</div>
+          <div class="btns">
+            <button class="btn primary" id="dlMerge" disabled>Download samengevoegde STL</button>
+            <button class="btn ghost" id="dlBase" disabled>Alleen de bodem (los object)</button>
+          </div>
+          <div class="hint" style="margin-top:8px">Samengevoegd = één bestand. De losse bodem is handig als je in Bambu Studio de bodem apart transparant filament wilt geven.</div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============ PREVIEW ============ -->
+    <section aria-label="Voorbeeld">
+      <div class="viewer" id="viewer">
+        <div class="frame"></div>
+        <span class="joint tl"></span><span class="joint tr"></span>
+        <span class="joint bl"></span><span class="joint br"></span>
+        <canvas id="cv"></canvas>
+        <div class="empty" id="empty">
+          <svg viewBox="0 0 54 62" fill="none"><path d="M27 2C13 2 4 11 4 24v34h46V24C50 11 41 2 27 2Z" stroke="#54545c" stroke-width="2.4"/><path d="M27 3v56M5 30h44" stroke="#54545c" stroke-width="2.4"/></svg>
+          <div>Nog geen model.<br>Laad een STL om het voorbeeld te zien.</div>
+        </div>
+      </div>
+
+      <div class="readout" id="readout" hidden>
+        <span class="r">Model: <b id="dim">–</b></span>
+        <span class="r">Bodem: <b class="glass" id="baseDim">–</b></span>
+        <span class="r">Totale hoogte: <b id="totalH">–</b></span>
+        <span class="r">Driehoeken: <b id="tris">–</b></span>
+      </div>
+      <div class="note" id="note"></div>
+
+      <details class="tips">
+        <summary><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg> Zo maak je de bodem transparant in Bambu Studio</summary>
+        <div class="tips-body">
+          <p>Het STL-bestand bevat alleen de vorm — de kleur bepaal je in de slicer. Twee manieren, allebei goed op de P1S:</p>
+
+          <h4>Manier 1 — filamentwissel op hoogte (één bestand)</h4>
+          <ol>
+            <li>Laad de <b>samengevoegde STL</b> in Bambu Studio.</li>
+            <li>Kies transparant filament (bv. helder PETG of PLA) voor de eerste lagen.</li>
+            <li>Ga naar het tabblad <b>Preview</b>, sleep de laagschuif naar de laag rond <code>0,40 mm</code>, <b>rechtsklik</b> op de <b>+</b> en kies een kleurwissel. Vanaf daar print je in kleur.</li>
+          </ol>
+          <p class="hint" style="color:var(--lead-soft)">De onderste 0,40 mm — ook onder de loodlijnen — wordt dan transparant.</p>
+
+          <h4>Manier 2 — bodem als los object (schoonste kleurscheiding)</h4>
+          <ol>
+            <li>Laad zowel het <b>model</b> als de <b>losse bodem</b> in Bambu Studio.</li>
+            <li>Selecteer ze samen → rechtsklik → <b>Assemble</b> (zodat ze op hun plek blijven).</li>
+            <li>Geef het <b>bodem-object</b> transparant filament en het model een kleur. Zo blijven de loodlijnen volledig gekleurd en zijn alleen de ruitjes transparant.</li>
+          </ol>
+
+          <h4>Voor helder resultaat</h4>
+          <ol>
+            <li>Dunne laagjes (0,10–0,16 mm) geven helderder glas.</li>
+            <li>Print de bodem tegen een <b>gladde</b> plaat voor een glanzende onderkant.</li>
+            <li>Wandlijnen en boven-/ondervlak op <b>concentrisch</b> of <b>monotoon</b> → mooiere lichtdoorlaat.</li>
+            <li>Kleuren van het glas: <span class="swatch" style="background:#2f6e8f"></span><span class="swatch" style="background:#e0a32e"></span><span class="swatch" style="background:#3e8e7e"></span><span class="swatch" style="background:#b23a48"></span> transparant filament in AMS kleurt licht mooi.</li>
+          </ol>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <footer>Alles gebeurt lokaal in je browser — er wordt niets geüpload. · Voor Mollie &amp; Maddie 🐾</footer>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   1. STL LEZEN  (binair + ASCII) -> Float32Array met driehoeken
+   ============================================================ */
+function parseSTL(buf){
+  const dv = new DataView(buf);
+  // binair? aantal driehoeken op byte 80, verwachte lengte 84 + 50*n
+  if (buf.byteLength >= 84){
+    const n = dv.getUint32(80, true);
+    if (buf.byteLength === 84 + n*50) return parseBinary(dv, n);
+  }
+  // anders proberen als ASCII
+  const head = new TextDecoder().decode(new Uint8Array(buf, 0, Math.min(buf.byteLength, 512))).trim();
+  if (/^solid/i.test(head) && /facet|vertex/i.test(new TextDecoder().decode(new Uint8Array(buf, 0, Math.min(buf.byteLength,4096)))))
+    return parseASCII(new TextDecoder().decode(new Uint8Array(buf)));
+  // fallback: alsnog binair proberen
+  if (buf.byteLength >= 84){
+    const n = dv.getUint32(80, true);
+    if (n > 0 && 84 + n*50 <= buf.byteLength) return parseBinary(dv, n);
+  }
+  throw new Error("Onleesbaar STL-bestand.");
+}
+function parseBinary(dv, n){
+  const out = new Float32Array(n*9);
+  let o = 84, k = 0;
+  for (let i=0;i<n;i++){
+    o += 12; // normaal overslaan
+    for (let v=0;v<9;v++){ out[k++] = dv.getFloat32(o, true); o += 4; }
+    o += 2;  // attribuut
+  }
+  return out;
+}
+function parseASCII(txt){
+  const nums = [];
+  const re = /vertex\s+(-?[\d.eE+]+)\s+(-?[\d.eE+]+)\s+(-?[\d.eE+]+)/g;
+  let m;
+  while ((m = re.exec(txt))) nums.push(+m[1], +m[2], +m[3]);
+  return new Float32Array(nums);
+}
+
+/* ============================================================
+   2. GEOMETRIE-HULP
+   ============================================================ */
+function bbox(t){
+  let mnx=Infinity,mny=Infinity,mnz=Infinity,mxx=-Infinity,mxy=-Infinity,mxz=-Infinity;
+  for (let i=0;i<t.length;i+=3){
+    const x=t[i],y=t[i+1],z=t[i+2];
+    if(x<mnx)mnx=x; if(y<mny)mny=y; if(z<mnz)mnz=z;
+    if(x>mxx)mxx=x; if(y>mxy)mxy=y; if(z>mxz)mxz=z;
+  }
+  return {min:[mnx,mny,mnz],max:[mxx,mxy,mxz],
+          size:[mxx-mnx,mxy-mny,mxz-mnz]};
+}
+function translate(t, dx,dy,dz){
+  const o = new Float32Array(t.length);
+  for (let i=0;i<t.length;i+=3){ o[i]=t[i]+dx; o[i+1]=t[i+1]+dy; o[i+2]=t[i+2]+dz; }
+  return o;
+}
+function tri(arr, ax,ay,az, bx,by,bz, cx,cy,cz){ arr.push(ax,ay,az,bx,by,bz,cx,cy,cz); }
+// axis-aligned doosje
+function pushBox(arr, x0,x1,y0,y1,z0,z1){
+  // onder (z0)
+  tri(arr, x0,y0,z0, x1,y1,z0, x1,y0,z0); tri(arr, x0,y0,z0, x0,y1,z0, x1,y1,z0);
+  // boven (z1)
+  tri(arr, x0,y0,z1, x1,y0,z1, x1,y1,z1); tri(arr, x0,y0,z1, x1,y1,z1, x0,y1,z1);
+  // zijkanten
+  tri(arr, x0,y0,z0, x1,y0,z0, x1,y0,z1); tri(arr, x0,y0,z0, x1,y0,z1, x0,y0,z1); // y0
+  tri(arr, x1,y1,z0, x0,y1,z0, x0,y1,z1); tri(arr, x1,y1,z0, x0,y1,z1, x1,y1,z1); // y1
+  tri(arr, x0,y1,z0, x0,y0,z0, x0,y0,z1); tri(arr, x0,y1,z0, x0,y0,z1, x0,y1,z1); // x0
+  tri(arr, x1,y0,z0, x1,y1,z0, x1,y1,z1); tri(arr, x1,y0,z0, x1,y1,z1, x1,y0,z1); // x1
+}
+
+/* ---- bodem: RECHTHOEK ---- */
+function baseRect(bb, t, margin){
+  const [mnx,mny] = bb.min, [mxx,mxy] = bb.max;
+  const a = [];
+  pushBox(a, mnx-margin, mxx+margin, mny-margin, mxy+margin, 0, t);
+  return new Float32Array(a);
+}
+
+/* ---- bodem: OVAAL / CONVEXE OMHULLING ---- */
+function convexHull(pts){ // pts: [[x,y],...] -> CCW hull
+  pts = pts.slice().sort((p,q)=> p[0]-q[0] || p[1]-q[1]);
+  const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lo=[]; for(const p of pts){ while(lo.length>=2 && cross(lo[lo.length-2],lo[lo.length-1],p)<=0) lo.pop(); lo.push(p);} 
+  const up=[]; for(let i=pts.length-1;i>=0;i--){ const p=pts[i]; while(up.length>=2 && cross(up[up.length-2],up[up.length-1],p)<=0) up.pop(); up.push(p);} 
+  lo.pop(); up.pop(); return lo.concat(up);
+}
+function baseHull(model, t, margin){
+  // punten samplen (elke vertex) — cap voor snelheid
+  const step = Math.max(3, Math.floor(model.length/60000)*3);
+  const pts=[];
+  for (let i=0;i<model.length;i+=step){ pts.push([model[i],model[i+1]]); }
+  let hull = convexHull(pts);
+  if (hull.length < 3) return baseRect(bbox(model), t, margin);
+  // marge naar buiten t.o.v. centroïde
+  if (margin>0){
+    let cx=0,cy=0; for(const p of hull){cx+=p[0];cy+=p[1];} cx/=hull.length; cy/=hull.length;
+    hull = hull.map(([x,y])=>{ const dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy)||1; return [x+dx/d*margin, y+dy/d*margin]; });
+  }
+  const a=[]; const n=hull.length;
+  // onder + boven (waaier)
+  for (let i=1;i<n-1;i++){
+    const p0=hull[0],p1=hull[i],p2=hull[i+1];
+    tri(a, p0[0],p0[1],0, p2[0],p2[1],0, p1[0],p1[1],0);      // onder
+    tri(a, p0[0],p0[1],t, p1[0],p1[1],t, p2[0],p2[1],t);      // boven
+  }
+  // zijwand
+  for (let i=0;i<n;i++){
+    const p=hull[i], q=hull[(i+1)%n];
+    tri(a, p[0],p[1],0, q[0],q[1],0, q[0],q[1],t);
+    tri(a, p[0],p[1],0, q[0],q[1],t, p[0],p[1],t);
+  }
+  return new Float32Array(a);
+}
+
+/* ---- bodem: VOLG VORM (raster + vul binnenvlakken) ---- */
+function baseSilhouette(model, bb, t, margin){
+  const pad = margin;
+  const minx=bb.min[0]-pad, miny=bb.min[1]-pad, maxx=bb.max[0]+pad, maxy=bb.max[1]+pad;
+  const W=maxx-minx, H=maxy-miny;
+  const target = 220;                          // ~cellen over langste zijde
+  const cell = Math.max(0.4, Math.max(W,H)/target);
+  const nx=Math.max(1,Math.ceil(W/cell)), ny=Math.max(1,Math.ceil(H/cell));
+  const covered = new Uint8Array(nx*ny);
+  const idx=(ix,iy)=>iy*nx+ix;
+
+  // welke cellen bevatten mesh (2D projectie van elke driehoek)
+  for (let i=0;i<model.length;i+=9){
+    const ax=model[i],ay=model[i+1], bx=model[i+3],by=model[i+4], cx=model[i+6],cy=model[i+7];
+    let x0=Math.min(ax,bx,cx),x1=Math.max(ax,bx,cx),y0=Math.min(ay,by,cy),y1=Math.max(ay,by,cy);
+    let ix0=Math.max(0,Math.floor((x0-minx)/cell)), ix1=Math.min(nx-1,Math.floor((x1-minx)/cell));
+    let iy0=Math.max(0,Math.floor((y0-miny)/cell)), iy1=Math.min(ny-1,Math.floor((y1-miny)/cell));
+    for (let iy=iy0;iy<=iy1;iy++) for (let ix=ix0;ix<=ix1;ix++){
+      const px=minx+(ix+0.5)*cell, py=miny+(iy+0.5)*cell;
+      if (pointInTri(px,py, ax,ay,bx,by,cx,cy)) covered[idx(ix,iy)]=1;
+    }
+  }
+  // buitenkant markeren via flood-fill vanaf de rand over niet-bedekte cellen
+  const outside=new Uint8Array(nx*ny);
+  const stack=[];
+  for(let ix=0;ix<nx;ix++){ pushIf(ix,0); pushIf(ix,ny-1); }
+  for(let iy=0;iy<ny;iy++){ pushIf(0,iy); pushIf(nx-1,iy); }
+  function pushIf(ix,iy){ const id=idx(ix,iy); if(!covered[id]&&!outside[id]){outside[id]=1;stack.push(ix,iy);} }
+  while(stack.length){
+    const iy=stack.pop(), ix=stack.pop();
+    if(ix>0)pushIf(ix-1,iy); if(ix<nx-1)pushIf(ix+1,iy);
+    if(iy>0)pushIf(ix,iy-1); if(iy<ny-1)pushIf(ix,iy+1);
+  }
+  // basiscel = bedekt OF ingesloten (dus ook de open ruitjes worden gevuld)
+  const fill=new Uint8Array(nx*ny);
+  let count=0;
+  for(let i=0;i<fill.length;i++){ if(covered[i]||!outside[i]){fill[i]=1;count++;} }
+  if(count===0) return {tris:baseRect(bb,t,margin), leak:true};
+
+  // rijen samenvoegen tot strips -> minder driehoeken
+  const a=[];
+  for(let iy=0;iy<ny;iy++){
+    let ix=0;
+    while(ix<nx){
+      if(!fill[idx(ix,iy)]){ix++;continue;}
+      let j=ix; while(j<nx && fill[idx(j,iy)]) j++;
+      const x0=minx+ix*cell, x1=minx+j*cell, y0=miny+iy*cell, y1=miny+(iy+1)*cell;
+      pushBox(a, x0,x1,y0,y1,0,t);
+      ix=j;
+    }
+  }
+  // detectie of de vulling "lekte" (bijna hele bbox gevuld terwijl mesh dun is)
+  const frac=count/(nx*ny);
+  return {tris:new Float32Array(a), leak:false, frac};
+}
+function pointInTri(px,py, ax,ay,bx,by,cx,cy){
+  const d1=(px-bx)*(ay-by)-(ax-bx)*(py-by);
+  const d2=(px-cx)*(by-cy)-(bx-cx)*(py-cy);
+  const d3=(px-ax)*(cy-ay)-(cx-ax)*(py-ay);
+  const neg=(d1<0)||(d2<0)||(d3<0), pos=(d1>0)||(d2>0)||(d3>0);
+  return !(neg&&pos);
+}
+
+/* ---- normalen berekenen voor STL-export ---- */
+function withNormals(t){
+  const n=t.length/9;
+  const out=new Float32Array(n*12);
+  for(let i=0,o=0;i<t.length;i+=9,o+=12){
+    const ux=t[i+3]-t[i], uy=t[i+4]-t[i+1], uz=t[i+5]-t[i+2];
+    const vx=t[i+6]-t[i], vy=t[i+7]-t[i+1], vz=t[i+8]-t[i+2];
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const l=Math.hypot(nx,ny,nz)||1; nx/=l;ny/=l;nz/=l;
+    out[o]=nx;out[o+1]=ny;out[o+2]=nz;
+    for(let k=0;k<9;k++) out[o+3+k]=t[i+k];
+  }
+  return out;
+}
+/* ---- binaire STL schrijven ---- */
+function exportBinarySTL(t){
+  const n=t.length/9;
+  const buf=new ArrayBuffer(84+n*50);
+  const dv=new DataView(buf);
+  const head="Glas-in-lood bodem - zorghond";
+  for(let i=0;i<head.length&&i<80;i++) dv.setUint8(i, head.charCodeAt(i));
+  dv.setUint32(80, n, true);
+  const wn=withNormals(t);
+  let o=84;
+  for(let i=0;i<wn.length;i+=12){
+    for(let k=0;k<12;k++){ dv.setFloat32(o, wn[i+k], true); o+=4; }
+    dv.setUint16(o,0,true); o+=2;
+  }
+  return new Blob([buf], {type:"application/octet-stream"});
+}
+
+/* ============================================================
+   3. 3D-VOORBEELD  (three.js core + eigen bediening)
+   ============================================================ */
+const V = (()=>{
+  const canvas=document.getElementById('cv');
+  const renderer=new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(38, 1, 0.1, 5000);
+  scene.add(new THREE.AmbientLight(0xffffff, .65));
+  const d1=new THREE.DirectionalLight(0xffffff, .9); d1.position.set(1,1.4,1.2); scene.add(d1);
+  const d2=new THREE.DirectionalLight(0xdfeaf0, .35); d2.position.set(-1,.4,-1); scene.add(d2);
+
+  const root=new THREE.Group(); scene.add(root);
+  const target=new THREE.Vector3();
+  let modelMesh=null, baseMesh=null, bedPlane=null;
+
+  // camera-orbit toestand
+  let theta=Math.PI*0.25, phi=Math.PI*0.32, radius=200;
+  function apply(){
+    camera.position.set(
+      target.x + radius*Math.sin(phi)*Math.cos(theta),
+      target.y + radius*Math.cos(phi),
+      target.z + radius*Math.sin(phi)*Math.sin(theta)
+    );
+    camera.lookAt(target);
+  }
+  function resize(){
+    const w=canvas.clientWidth||canvas.parentElement.clientWidth, h=canvas.clientHeight||440;
+    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(canvas.parentElement);
+
+  // sleep / zoom (muis + touch)
+  let drag=false,lx=0,ly=0;
+  const start=(x,y)=>{drag=true;lx=x;ly=y;};
+  const move=(x,y)=>{ if(!drag)return; theta-=(x-lx)*0.01; phi=Math.max(0.15,Math.min(Math.PI-0.15,phi-(y-ly)*0.01)); lx=x;ly=y; apply(); };
+  const end=()=>drag=false;
+  canvas.addEventListener('mousedown',e=>start(e.clientX,e.clientY));
+  window.addEventListener('mousemove',e=>move(e.clientX,e.clientY));
+  window.addEventListener('mouseup',end);
+  canvas.addEventListener('wheel',e=>{e.preventDefault(); radius=Math.max(20,Math.min(2000,radius*(1+Math.sign(e.deltaY)*0.1))); apply();},{passive:false});
+  let pinch=0;
+  canvas.addEventListener('touchstart',e=>{ if(e.touches.length===1)start(e.touches[0].clientX,e.touches[0].clientY); else if(e.touches.length===2)pinch=dist(e); },{passive:true});
+  canvas.addEventListener('touchmove',e=>{ if(e.touches.length===1)move(e.touches[0].clientX,e.touches[0].clientY); else if(e.touches.length===2){const d=dist(e); radius=Math.max(20,Math.min(2000,radius*(pinch/(d||1)))); pinch=d; apply();} e.preventDefault(); },{passive:false});
+  canvas.addEventListener('touchend',end);
+  function dist(e){return Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);}
+
+  function geoFrom(t){ const g=new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(t.slice(),3)); g.computeVertexNormals(); return g; }
+
+  function setModel(t){ if(modelMesh){root.remove(modelMesh);modelMesh.geometry.dispose();}
+    modelMesh=new THREE.Mesh(geoFrom(t), new THREE.MeshStandardMaterial({color:0xc9ccc6, roughness:.85, metalness:.02, flatShading:false}));
+    root.add(modelMesh);
+  }
+  function setBase(t){ if(baseMesh){root.remove(baseMesh);baseMesh.geometry.dispose();}
+    baseMesh=new THREE.Mesh(geoFrom(t), new THREE.MeshStandardMaterial({color:0x2f6e8f, transparent:true, opacity:.42, roughness:.15, metalness:0, side:THREE.DoubleSide}));
+    root.add(baseMesh);
+  }
+  function frame(bb){
+    const c=[(bb.min[0]+bb.max[0])/2,(bb.min[1]+bb.max[1])/2,(bb.min[2]+bb.max[2])/2];
+    // three: Y omhoog; onze data is Z omhoog -> root roteren
+    root.rotation.x=-Math.PI/2;
+    target.set(c[0], c[2], -c[1]);
+    const r=Math.max(...bb.size)||50; radius=r*2.3; apply();
+    // bed
+    if(bedPlane){scene.remove(bedPlane);}
+    const gsz=Math.max(...bb.size)*1.8+20;
+    bedPlane=new THREE.GridHelper(gsz, 16, 0xcdd2cc, 0xe1e5df);
+    bedPlane.position.y=0; scene.add(bedPlane);
+  }
+  (function loop(){ requestAnimationFrame(loop); renderer.render(scene,camera); })();
+  resize();
+  return {setModel,setBase,frame};
+})();
+
+/* ============================================================
+   4. UI-LOGICA
+   ============================================================ */
+const el = id=>document.getElementById(id);
+const state = { model:null, bb:null, shape:'rect', thick:0.4, margin:0, center:true,
+                mergedBlob:null, baseBlob:null, baseTris:0, filename:'model' };
+
+const shapeHints = {
+  rect:'Een rechthoekige ruit — vult ook de open vlakken tussen de loodlijnen. Ideaal voor een raam.',
+  hull:'Een strak ovaal/omhulling rond de hele tekening. Mooi voor ronde of grillige ontwerpen.',
+  silhouette:'Volgt de omtrek van de tekening en vult de open ruitjes ertussen op. Werkt het best bij een dicht buitenkader.'
+};
+
+function fmt(n){ return n.toLocaleString('nl-NL',{maximumFractionDigits:1}); }
+
+function loadFile(file){
+  state.filename = file.name.replace(/\.stl$/i,'') || 'model';
+  el('fname').hidden=false; el('fname').textContent=file.name;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      let t=parseSTL(rd.result);
+      if(!t.length) throw new Error('Geen driehoeken gevonden.');
+      state.model=t;
+      el('controls').hidden=false;
+      el('empty').style.display='none';
+      el('readout').hidden=false;
+      regenerate(true);
+    }catch(err){ showNote('Kon dit bestand niet lezen: '+err.message); }
+  };
+  rd.onerror=()=>showNote('Bestand kon niet worden geladen.');
+  rd.readAsArrayBuffer(file);
+}
+
+function regenerate(reframe){
+  if(!state.model) return;
+  let m = state.model;
+  let bb = bbox(m);
+  if(state.center){
+    const cx=(bb.min[0]+bb.max[0])/2, cy=(bb.min[1]+bb.max[1])/2;
+    m = translate(m, -cx, -cy, -bb.min[2]);   // XY centreren, op z=0 leggen
+    bb = bbox(m);
+  } else if (bb.min[2]!==0){
+    m = translate(m, 0,0,-bb.min[2]); bb = bbox(m);
+  }
+  state.workModel=m; state.bb=bb;
+
+  // bodem genereren
+  let base, leak=false, frac=null;
+  if(state.shape==='rect')      base=baseRect(bb, state.thick, state.margin);
+  else if(state.shape==='hull') base=baseHull(m, state.thick, state.margin);
+  else { const r=baseSilhouette(m, bb, state.thick, state.margin); base=r.tris; leak=r.leak; frac=r.frac; }
+  state.base=base; state.baseTris=base.length/9;
+
+  // voorbeeld bijwerken
+  V.setModel(m); V.setBase(base);
+  if(reframe) V.frame(bb);
+
+  // uitlezen
+  const bbBase=bbox(base);
+  el('dim').textContent = `${fmt(bb.size[0])} × ${fmt(bb.size[1])} × ${fmt(bb.size[2])} mm`;
+  el('baseDim').textContent = `${fmt(bbBase.size[0])} × ${fmt(bbBase.size[1])} × ${fmt(state.thick)} mm`;
+  el('totalH').textContent = `${fmt(bb.size[2])} mm`;
+  el('tris').textContent = `${fmt((m.length+base.length)/9)}`;
+
+  // waarschuwingen
+  if(state.shape==='silhouette' && frac!=null && frac>0.9)
+    showNote('De vorm lijkt bijna het hele vlak te vullen — heeft je tekening een gesloten buitenkader? Anders werkt “Rechthoek” of “Ovaal” beter.');
+  else clearNote();
+
+  // downloads voorbereiden
+  state.mergedBlob = null; state.baseBlob = null;
+  el('dlMerge').disabled=false; el('dlBase').disabled=false;
+}
+
+function showNote(msg){ const n=el('note'); n.textContent=msg; n.classList.add('show'); }
+function clearNote(){ el('note').classList.remove('show'); }
+
+function download(blob, name){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+
+/* ---- events ---- */
+const drop=el('drop'), fileInput=el('file');
+drop.addEventListener('click',()=>fileInput.click());
+drop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();fileInput.click();} });
+fileInput.addEventListener('change',e=>{ if(e.target.files[0]) loadFile(e.target.files[0]); });
+;['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('hover');}));
+;['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('hover');}));
+drop.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) loadFile(f); });
+
+el('shape').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  [...el('shape').children].forEach(x=>x.setAttribute('aria-pressed', x===b));
+  state.shape=b.dataset.shape;
+  el('shapeHint').textContent=shapeHints[state.shape];
+  regenerate(false);
+});
+el('thick').addEventListener('input',e=>{ state.thick=+e.target.value; el('thickVal').textContent=state.thick.toFixed(2).replace('.',',')+' mm'; regenerate(false); });
+el('margin').addEventListener('input',e=>{ state.margin=+e.target.value; el('marginVal').textContent=state.margin.toFixed(1).replace('.',',')+' mm'; regenerate(false); });
+el('center').addEventListener('change',e=>{ state.center=e.target.checked; regenerate(true); });
+
+el('dlMerge').addEventListener('click',()=>{
+  if(!state.workModel) return;
+  const merged=new Float32Array(state.workModel.length+state.base.length);
+  merged.set(state.workModel,0); merged.set(state.base, state.workModel.length);
+  download(exportBinarySTL(merged), state.filename+'_met-bodem.stl');
+});
+el('dlBase').addEventListener('click',()=>{
+  if(!state.base) return;
+  download(exportBinarySTL(state.base), state.filename+'_bodem.stl');
+});
+</script>
+</body>
+</html>
