@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Glas-in-lood basis · Zorghond Mollie</title>
+<title>Glas-in-lood basis · SLT base-layer tool</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -169,7 +169,7 @@
       <span class="paw">🐾</span>
     </div>
     <div class="titleblock">
-      <p class="eyebrow">Zorghond Mollie · 3D-print</p>
+      <p class="eyebrow">SLT base-layer tool · 3D-print</p>
       <h1>Glas-in-lood basis</h1>
       <p>Zet onder een bestaand model een dunne transparante laag die het silhouet volgt — als het glas achter een glas-in-lood raam. Print de basis in transparant filament, het model erbovenop in kleur.</p>
     </div>
@@ -532,7 +532,7 @@
   function writeSTL(arrays){
     var total=0,a; for(a=0;a<arrays.length;a++) total+=arrays[a].length/9;
     var buf=new ArrayBuffer(84+total*50), dv=new DataView(buf);
-    var head="Zorghond Mollie - glas-in-lood basis";
+    var head="SLT base-layer tool - glas-in-lood basis";
     for(var h=0;h<head.length&&h<80;h++) dv.setUint8(h, head.charCodeAt(h));
     dv.setUint32(80,total,true);
     var o=84;
